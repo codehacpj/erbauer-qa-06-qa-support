@@ -50,4 +50,35 @@ test("verifyApiToken rejects unknown token with 401", () => {
   const res = verifyApiToken("tok_missing");
   assert.equal(res.ok, false);
   assert.equal(res.status, 401);
+  assert.equal(res.code, "token_unknown");
+  assert.equal(res.error, "API token not recognized");
+});
+
+test("verifyApiToken reports expired token with expiresAt", () => {
+  const res = verifyApiToken("tok_expired");
+  assert.equal(res.ok, false);
+  assert.equal(res.status, 401);
+  assert.equal(res.code, "token_expired");
+  assert.equal(res.expiresAt, "2026-11-15T10:30:00Z");
+  assert.ok(res.error.includes("2026-11-15T10:30:00Z"));
+});
+
+test("verifyApiToken reports revoked token with revokedAt", () => {
+  const res = verifyApiToken("tok_revoked");
+  assert.equal(res.ok, false);
+  assert.equal(res.status, 401);
+  assert.equal(res.code, "token_revoked");
+  assert.equal(res.revokedAt, "2026-12-20T08:00:00Z");
+  assert.ok(res.error.includes("2026-12-20T08:00:00Z"));
+});
+
+test("verifyApiToken reports revoked when token is also expired", () => {
+  const res = verifyApiToken("tok_revoked", "2028-01-01T00:00:00Z");
+  assert.equal(res.status, 401);
+  assert.equal(res.code, "token_revoked");
+  assert.equal(res.revokedAt, "2026-12-20T08:00:00Z");
+});
+
+test("verifyApiToken treats non-string token as unknown", () => {
+  assert.equal(verifyApiToken(undefined).code, "token_unknown");
 });
